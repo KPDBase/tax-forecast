@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>副業納税シミュレーター｜会社員×個人事業主の納税概算・納税カレンダー</title>
+<meta name="description" content="会社員をしながら個人事業(副業)をしている人向けの納税概算ツール。所得税・住民税・消費税・個人事業税を試算し、いつ・どこに・いくら納めるかをカレンダーで確認できます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAFAF7;
+  --panel:#EDF1F7;
+  --ink:#1C2430;
+  --ink-soft:#4A5568;
+  --ai:#24427A;        /* 藍: 公文書の刷り色 */
+  --ai-soft:#5B77A8;
+  --shu:#BE3D2A;       /* 朱: 期限・合計にのみ使用 */
+  --line:#D5DBE4;
+  --line-strong:#B8C1CF;
+  --ok:#2E6E4E;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{
+  font-family:"Noto Sans JP",sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+a{color:var(--ai)}
+button{font-family:inherit}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:3px double var(--ai);
+  background:linear-gradient(180deg,#FFFFFF 0%,var(--paper) 100%);
+}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.masthead{padding:34px 0 22px}
+.eyebrow{
+  font-size:.75rem;letter-spacing:.35em;color:var(--ai);
+  text-transform:uppercase;margin-bottom:8px;
+}
+h1{
+  font-family:"Shippori Mincho",serif;font-weight:800;
+  font-size:clamp(1.5rem,3.4vw,2.2rem);line-height:1.4;color:var(--ink);
+}
+h1 .accent{color:var(--ai)}
+.lede{color:var(--ink-soft);font-size:.92rem;margin-top:10px;max-width:46em}
+
+/* ---------- year tabs ---------- */
+.year-tabs{display:flex;gap:0;margin:20px 0 0;border:1px solid var(--ai);border-bottom:none;width:fit-content;border-radius:6px 6px 0 0;overflow:hidden}
+.year-tabs button{
+  padding:9px 18px;border:none;background:#fff;color:var(--ai);
+  font-size:.88rem;font-weight:500;cursor:pointer;border-right:1px solid var(--line);
+}
+.year-tabs button:last-child{border-right:none}
+.year-tabs button.active{background:var(--ai);color:#fff;font-weight:700}
+.year-tabs button:focus-visible{outline:3px solid var(--shu);outline-offset:-3px}
+.year-note{font-size:.78rem;color:var(--ink-soft);margin:6px 0 0}
+
+/* ---------- layout ---------- */
+main{display:grid;grid-template-columns:400px 1fr;gap:34px;padding:30px 0 60px}
+@media(max-width:900px){main{grid-template-columns:1fr;gap:26px}}
+
+/* ---------- form ---------- */
+.form-col h2,.result-col h2{
+  font-family:"Shippori Mincho",serif;font-weight:600;font-size:1.05rem;
+  color:var(--ai);border-bottom:1px solid var(--ai);padding-bottom:6px;margin-bottom:16px;
+  display:flex;align-items:baseline;gap:10px;
+}
+.form-col h2 small,.result-col h2 small{font-family:"Noto Sans JP";font-size:.72rem;color:var(--ink-soft);font-weight:400;letter-spacing:.05em}
+fieldset{border:1px solid var(--line);background:#fff;border-radius:8px;padding:16px 16px 14px;margin-bottom:16px}
+legend{font-size:.8rem;font-weight:700;color:var(--ai);padding:0 8px;letter-spacing:.08em}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:2px}
+label{display:block;font-size:.82rem;font-weight:500;margin-bottom:4px}
+label .hint{font-weight:400;color:var(--ink-soft);font-size:.74rem}
+.money{position:relative}
+.money input{
+  width:100%;padding:9px 34px 9px 12px;border:1px solid var(--line-strong);
+  border-radius:6px;font-size:1rem;font-family:inherit;background:#fff;
+  font-variant-numeric:tabular-nums;text-align:right;color:var(--ink);
+}
+.money::after{content:"円";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.8rem;color:var(--ink-soft)}
+input:focus,select:focus{outline:2px solid var(--ai);outline-offset:1px;border-color:var(--ai)}
+select{
+  width:100%;padding:9px 12px;border:1px solid var(--line-strong);border-radius:6px;
+  font-size:.92rem;font-family:inherit;background:#fff;color:var(--ink);
+}
+.auto-note{font-size:.74rem;color:var(--ok);margin-top:3px}
+.warn-note{font-size:.76rem;color:var(--shu);margin-top:6px;padding:8px 10px;background:#FBEFEC;border-left:3px solid var(--shu);border-radius:0 4px 4px 0}
+.subfield{margin-top:10px;padding-left:12px;border-left:2px solid var(--panel)}
+.check-row{display:flex;align-items:center;gap:8px;font-size:.86rem}
+.check-row input{width:17px;height:17px;accent-color:var(--ai)}
+.money input:disabled{background:var(--panel);color:var(--ink-soft);cursor:not-allowed}
+.auto-toggle{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.auto-toggle input{width:15px;height:15px;accent-color:var(--ai)}
+.auto-toggle label{margin:0;font-weight:400;font-size:.78rem;color:var(--ink-soft);cursor:pointer}
+
+/* ---------- summary cards ---------- */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:8px}
+@media(max-width:560px){.summary-grid{grid-template-columns:1fr}}
+.tax-card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--ai);border-radius:6px;padding:14px 16px 12px}
+.tax-card h3{font-size:.8rem;font-weight:700;color:var(--ai);letter-spacing:.06em;display:flex;justify-content:space-between;align-items:baseline}
+.tax-card h3 .dest{font-size:.68rem;font-weight:500;color:var(--ink-soft);letter-spacing:.02em}
+.tax-card .amount{font-size:1.55rem;font-weight:700;text-align:right;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.tax-card .amount small{font-size:.8rem;font-weight:500;color:var(--ink-soft)}
+.tax-card .detail{font-size:.72rem;color:var(--ink-soft);border-top:1px dashed var(--line);padding-top:6px;margin-top:4px}
+.tax-card.zero{opacity:.55;border-top-color:var(--line-strong)}
+.tax-card.zero .amount{color:var(--ink-soft)}
+
+.total-band{
+  background:var(--ai);color:#fff;border-radius:8px;padding:16px 20px;margin:14px 0 6px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+}
+.total-band .label{font-size:.82rem;letter-spacing:.1em}
+.total-band .label small{display:block;font-size:.68rem;opacity:.75;letter-spacing:.03em}
+.total-band .grand{font-family:"Shippori Mincho",serif;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.total-band .grand small{font-size:.95rem;font-weight:600}
+.rate-note{font-size:.76rem;color:var(--ink-soft);text-align:right;margin-bottom:22px}
+
+/* ---------- calendar: 納付書の綴り ---------- */
+.calendar{margin-top:6px}
+.stub{
+  position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;
+  margin-bottom:10px;display:grid;grid-template-columns:86px 1fr auto;align-items:center;
+  min-height:76px;overflow:hidden;
+}
+.stub::before{ /* ミシン目 */
+  content:"";position:absolute;left:86px;top:6px;bottom:6px;
+  border-left:2px dashed var(--line-strong);
+}
+.stamp{
+  width:56px;height:56px;border-radius:50%;border:2.5px solid var(--ai);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin:10px auto;color:var(--ai);background:#fff;
+}
+.stamp .m{font-family:"Shippori Mincho",serif;font-weight:800;font-size:1.15rem;line-height:1}
+.stamp .y{font-size:.58rem;letter-spacing:.05em;margin-top:2px}
+.stub.peak .stamp{border-color:var(--shu);color:var(--shu);transform:rotate(-6deg);box-shadow:0 0 0 3px #FBEFEC inset}
+.stub-body{padding:10px 14px}
+.stub-body .what{font-size:.9rem;font-weight:700}
+.stub-body .what .tag{
+  display:inline-block;font-size:.64rem;font-weight:500;color:#fff;background:var(--ai-soft);
+  border-radius:3px;padding:1px 7px;margin-left:8px;vertical-align:2px;letter-spacing:.05em;
+}
+.stub-body .where{font-size:.74rem;color:var(--ink-soft)}
+.stub-body .deadline{font-size:.74rem;color:var(--shu);font-weight:500}
+.stub-amount{padding:10px 18px 10px 8px;text-align:right;font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stub-amount small{font-size:.75rem;font-weight:500;color:var(--ink-soft)}
+.stub.peak .stub-amount{color:var(--shu)}
+.peak-legend{font-size:.74rem;color:var(--ink-soft);margin:2px 0 14px}
+.peak-legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--shu);vertical-align:-1px;margin-right:4px}
+.empty-cal{border:1px dashed var(--line-strong);border-radius:8px;padding:26px;text-align:center;color:var(--ink-soft);font-size:.88rem}
+@media(max-width:560px){
+  .stub{grid-template-columns:70px 1fr}
+  .stub::before{left:70px}
+  .stamp{width:48px;height:48px}
+  .stub-amount{grid-column:2;text-align:right;padding:0 14px 10px}
+}
+
+/* ---------- breakdown / notes ---------- */
+details.breakdown{background:#fff;border:1px solid var(--line);border-radius:6px;margin:20px 0;font-size:.84rem}
+details.breakdown summary{cursor:pointer;padding:10px 14px;font-weight:700;color:var(--ai);list-style:none}
+details.breakdown summary::before{content:"▸ ";transition:none}
+details.breakdown[open] summary::before{content:"▾ "}
+details.breakdown .inner{padding:0 16px 14px;border-top:1px solid var(--line)}
+.bk-table{width:100%;border-collapse:collapse;margin-top:10px}
+.bk-table th,.bk-table td{padding:5px 8px;border-bottom:1px solid var(--panel);font-size:.8rem;text-align:left}
+.bk-table td.r{text-align:right;font-variant-numeric:tabular-nums}
+.bk-table th{color:var(--ai);font-weight:700;background:var(--panel)}
+
+.notes{background:var(--panel);border-radius:8px;padding:18px 20px;font-size:.78rem;color:var(--ink-soft);margin-top:28px}
+.notes h2{font-size:.88rem;border-bottom:none;margin-bottom:8px}
+.notes ul{padding-left:1.3em}
+.notes li{margin-bottom:5px}
+.sources{margin-top:14px}
+.sources a{word-break:break-all}
+
+footer{border-top:3px double var(--ai);padding:20px 0 34px;font-size:.74rem;color:var(--ink-soft);text-align:center}
+
+@media(prefers-reduced-motion:no-preference){
+  .tax-card .amount,.total-band .grand,.stub-amount{transition:color .15s ease}
+}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--shu);outline-offset:1px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap masthead">
+    <p class="eyebrow">TAX FORECAST FOR SIDE-BUSINESS OWNERS</p>
+    <h1>副業の納税、<span class="accent">いつ・どこに・いくら</span>払う？</h1>
+    <p class="lede">会社員をしながら個人事業をしている人のための納税概算ツールです。給与年収と事業の収支を入れると、所得税・住民税・消費税・個人事業税のおおよその金額と、納付のスケジュールを「納付書の綴り」形式で確認できます。</p>
+    <div class="year-tabs" role="tablist" aria-label="対象年分の選択">
+      <button type="button" data-year="R7" class="active" role="tab" aria-selected="true">令和7年分<span class="num">(2025)</span></button>
+      <button type="button" data-year="R8" role="tab" aria-selected="false">令和8年分<span class="num">(2026)</span></button>
+      <button type="button" data-year="R9" role="tab" aria-selected="false">令和9年分<span class="num">(2027)</span></button>
+    </div>
+    <p class="year-note" id="yearNote"></p>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+
+  <!-- ================= 入力 ================= -->
+  <section class="form-col" aria-label="入力">
+    <h2>収支を入力 <small>金額はすべて年間・円単位</small></h2>
+
+    <fieldset>
+      <legend>給与(本業)</legend>
+      <div class="field">
+        <label for="salary">給与収入(額面の年収) <span class="hint">源泉徴収票の「支払金額」</span></label>
+        <div class="money"><input type="text" id="salary" inputmode="numeric" value="0"></div>
+      </div>
+      <div class="field">
+        <label for="shakai">社会保険料(年間) <span class="hint">源泉徴収票の「社会保険料等の金額」</span></label>
+        <div class="auto-toggle">
+          <input type="checkbox" id="shakaiAutoChk" checked>
+          <label for="shakaiAutoChk">自動概算を使う(年収×15%)</label>
+        </div>
+        <div class="money"><input type="text" id="shakai" inputmode="numeric" disabled aria-describedby="shakaiAuto"></div>
+        <p class="auto-note" id="shakaiAuto"></p>
+      </div>
+      <div class="field">
+        <label for="gensen">給与の源泉徴収税額 <span class="hint">源泉徴収票の「源泉徴収税額」</span></label>
+        <div class="auto-toggle">
+          <input type="checkbox" id="gensenAutoChk" checked>
+          <label for="gensenAutoChk">自動概算を使う(給与のみで年末調整した場合の税額)</label>
+        </div>
+        <div class="money"><input type="text" id="gensen" inputmode="numeric" disabled aria-describedby="gensenAuto"></div>
+        <p class="auto-note" id="gensenAuto"></p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>その他の所得控除(任意)</legend>
+      <div class="field">
+        <label for="seiho">生命保険料控除 <span class="hint">控除額(上限12万円)。源泉徴収票・控除証明書から</span></label>
+        <div class="money"><input type="text" id="seiho" inputmode="numeric" value="0"></div>
+      </div>
+      <div class="field">
+        <label for="kifu">寄附金控除 <span class="hint">ふるさと納税なら「寄附額−2,000円」</span></label>
+        <div class="money"><input type="text" id="kifu" inputmode="numeric" value="0"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>事業(副業)</legend>
+      <div class="field">
+        <label for="sales">事業売上(税込・年間)</label>
+        <div class="money"><input type="text" id="sales" inputmode="numeric" value="0"></div>
+      </div>
+      <div class="field">
+        <label for="expenses">必要経費(税込・年間)</label>
+        <div class="money"><input type="text" id="expenses" inputmode="numeric" value="0"></div>
+      </div>
+      <div class="field">
+        <label for="aoiro">青色申告特別控除</label>
+        <select id="aoiro">
+          <option value="650000" selected>65万円(複式簿記+e-Tax等)</option>
+          <option value="550000">55万円(複式簿記・書面提出)</option>
+          <option value="100000">10万円(簡易簿記)</option>
+          <option value="0">なし(白色申告)</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>消費税(インボイス)</legend>
+      <div class="field check-row">
+        <input type="checkbox" id="isTaxable" checked>
+        <label for="isTaxable" style="margin:0">インボイス発行事業者(課税事業者)である</label>
+      </div>
+      <div class="subfield" id="shohiSub">
+        <div class="field">
+          <label for="shohiMode">計算方式</label>
+          <select id="shohiMode">
+            <option value="wari2">2割特例(売上税額の2割を納付)</option>
+            <option value="wari3">3割特例(売上税額の3割を納付)</option>
+            <option value="kanni">簡易課税</option>
+            <option value="honsoku">本則課税(一般課税)</option>
+          </select>
+          <p class="warn-note" id="shohiWarn" hidden></p>
+        </div>
+        <div class="field" id="kanniField" hidden>
+          <label for="kanniKubun">簡易課税の事業区分(みなし仕入率)</label>
+          <select id="kanniKubun">
+            <option value="0.9">第1種 卸売業(90%)</option>
+            <option value="0.8">第2種 小売業等(80%)</option>
+            <option value="0.7">第3種 製造業・建設業等(70%)</option>
+            <option value="0.6">第4種 飲食業等(60%)</option>
+            <option value="0.5" selected>第5種 サービス業等(50%)</option>
+            <option value="0.4">第6種 不動産業(40%)</option>
+          </select>
+        </div>
+        <div class="field" id="honsokuField" hidden>
+          <label for="kazeiShiire">課税仕入れ等の金額(税込) <span class="hint">空欄なら経費と同額とみなす</span></label>
+          <div class="money"><input type="text" id="kazeiShiire" inputmode="numeric" placeholder="経費と同額"></div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>個人事業税</legend>
+      <div class="field">
+        <label for="jigyoKubun">業種区分 <span class="hint">対象は法定業種のみ・事業主控除290万円</span></label>
+        <select id="jigyoKubun">
+          <option value="0.05" selected>第1種事業など(税率5%)</option>
+          <option value="0.04">第2種事業(税率4%)</option>
+          <option value="0.03">第3種のうち一部(税率3%)</option>
+          <option value="0">対象外(文筆業・非法定業種など)</option>
+        </select>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- ================= 結果 ================= -->
+  <section class="result-col" aria-label="試算結果" aria-live="polite">
+    <h2>納税額の概算 <small id="resultYearLabel"></small></h2>
+
+    <div class="summary-grid">
+      <div class="tax-card" id="cardShotoku">
+        <h3>所得税 等 <span class="dest">国 ▸ 税務署</span></h3>
+        <p class="amount num"><span id="amtShotoku">0</span><small> 円</small></p>
+        <p class="detail" id="detShotoku"></p>
+      </div>
+      <div class="tax-card" id="cardJumin">
+        <h3>住民税 <span class="dest">市区町村</span></h3>
+        <p class="amount num"><span id="amtJumin">0</span><small> 円</small></p>
+        <p class="detail" id="detJumin"></p>
+      </div>
+      <div class="tax-card" id="cardShohi">
+        <h3>消費税・地方消費税 <span class="dest">国 ▸ 税務署</span></h3>
+        <p class="amount num"><span id="amtShohi">0</span><small> 円</small></p>
+        <p class="detail" id="detShohi"></p>
+      </div>
+      <div class="tax-card" id="cardJigyo">
+        <h3>個人事業税 <span class="dest">都道府県</span></h3>
+        <p class="amount num"><span id="amtJigyo">0</span><small> 円</small></p>
+        <p class="detail" id="detJigyo"></p>
+      </div>
+    </div>
+
+    <div class="total-band">
+      <p class="label">副業に伴う納税額 合計<small>(給与で源泉徴収済みの税・住民税の給与分を除く)</small></p>
+      <p class="grand num"><span id="grandTotal">0</span><small> 円</small></p>
+    </div>
+    <p class="rate-note num" id="rateNote"></p>
+
+    <h2>納税カレンダー <small>いつ・どこに・いくら</small></h2>
+    <p class="peak-legend"><span class="dot"></span>朱印 = 支払いが最も重い月。資金を準備しておきましょう。</p>
+    <div class="calendar" id="calendar"></div>
+
+    <details class="breakdown">
+      <summary>計算の内訳を見る</summary>
+      <div class="inner" id="breakdown"></div>
+    </details>
+
+    <div class="notes">
+      <h2>この試算の前提と注意</h2>
+      <ul>
+        <li>本ツールは<strong>概算</strong>です。実際の税額は所得控除・税額控除の適用状況、自治体、端数処理等により変わります。正確な金額は国税庁「確定申告書等作成コーナー」や税理士・税務署でご確認ください。</li>
+        <li>給与は1か所からで年末調整済み、事業は税込経理を前提としています。生命保険料控除・寄附金控除は任意入力で反映できます(住宅ローン控除・iDeCo・雑所得等は未対応で、実際の税額はその分変わります)。</li>
+        <li>基礎控除は令和7年度税制改正(所得税:最大95万円、令和7・8年分は上乗せの暫定措置あり、令和9年分以降は原則58万円)を反映。住民税の基礎控除は43万円のままです。</li>
+        <li>消費税の2割特例は令和8年9月30日までの日の属する課税期間(個人は令和8年分の申告)まで。令和9・10年分は個人事業者向けの3割特例が利用できます(令和8年度税制改正)。</li>
+        <li>個人事業税は都道府県が事業と認定した場合に課税されます。副業の規模によっては課税されないこともあります。</li>
+        <li>住民税の均等割・森林環境税(計約5,000円)は給与分と一体で課税されるため、本ツールでは副業分の所得割の増分のみを計上しています。副業分の住民税は確定申告時に「自分で納付(普通徴収)」を選択できます。</li>
+        <li>予定納税(前年の申告納税額が15万円以上の場合の前払い)の該当有無も判定します。予定納税は前払いであり、翌年の確定申告で精算されます。</li>
+      </ul>
+      <div class="sources">
+        <strong>参照(一次情報):</strong>
+        <ul>
+          <li><a href="https://www.nta.go.jp/users/gensen/2025kiso/index.htm" target="_blank" rel="noopener">国税庁: 令和7年度税制改正による所得税の基礎控除の見直し等について</a></li>
+          <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm" target="_blank" rel="noopener">国税庁: No.2260 所得税の税率</a></li>
+          <li><a href="https://www.nta.go.jp/publication/pamph/shohi/kaisei/202304/01.htm" target="_blank" rel="noopener">国税庁: 2割特例(インボイス発行事業者の負担軽減措置)の概要</a></li>
+          <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2040.htm" target="_blank" rel="noopener">国税庁: No.2040 予定納税</a></li>
+          <li><a href="https://www.nta.go.jp/taxes/nozei/nofu/24200042/noufu_kigen.htm" target="_blank" rel="noopener">国税庁: 主な国税の納期限(法定納期限)及び振替日</a></li>
+          <li><a href="https://www.tax.metro.tokyo.lg.jp/shitsumon/tozei/index_o.html" target="_blank" rel="noopener">東京都主税局: 個人事業税(法定業種と税率)</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>令和7年度・令和8年度税制改正を反映(2026年7月時点の情報)。税制は毎年変わるため、最新情報は各リンク先でご確認ください。</p>
+    <p>本ツールの利用により生じたいかなる損害についても作者は責任を負いません。</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+
+/* ===================== 税制パラメータ(年分ごと) =====================
+   税制改正があったらこのブロックを更新する。 */
+const TAX_PARAMS = {
+  R7: {
+    label: "令和7年分(2025年1〜12月の所得)", payYear: 2026, gengoPay: "令和8年",
+    note: "申告・納付は2026年(令和8年)2〜3月。基礎控除は暫定上乗せあり(最大95万円)。消費税は2割特例が使えます。",
+    kisoKojo: "temporary",           // 所得税の基礎控除: 暫定上乗せ
+    shohiAllowed: ["wari2", "kanni", "honsoku"],
+    shohiDefault: "wari2",
+    surtaxLabel: "復興特別所得税2.1%",
+    deadlines: { shotoku: "3月16日", shohi: "3月31日" }
+  },
+  R8: {
+    label: "令和8年分(2026年1〜12月の所得)", payYear: 2027, gengoPay: "令和9年",
+    note: "申告・納付は2027年(令和9年)2〜3月。基礎控除の暫定上乗せはこの年分まで。2割特例が使える最後の年分です。",
+    kisoKojo: "temporary",
+    shohiAllowed: ["wari2", "kanni", "honsoku"],
+    shohiDefault: "wari2",
+    surtaxLabel: "復興特別所得税2.1%",
+    deadlines: { shotoku: "3月15日", shohi: "3月31日" }
+  },
+  R9: {
+    label: "令和9年分(2027年1〜12月の所得)", payYear: 2028, gengoPay: "令和10年",
+    note: "申告・納付は2028年(令和10年)2〜3月。基礎控除は原則58万円に。消費税は2割特例が終了し、個人は3割特例(令和9・10年分)が使えます。付加税は防衛特別所得税1%+復興特別所得税1.1%(計2.1%)。",
+    kisoKojo: "permanent",           // 一律58万円(高所得の逓減あり)
+    shohiAllowed: ["wari3", "kanni", "honsoku"],
+    shohiDefault: "wari3",
+    surtaxLabel: "復興特別所得税1.1%+防衛特別所得税1%",
+    deadlines: { shotoku: "3月15日", shohi: "3月31日" }
+  }
+};
+
+/* 所得税の速算表(令和7年分以降共通) */
+const INCOME_TAX_TABLE = [
+  { upTo: 1949000, rate: 0.05, deduct: 0 },
+  { upTo: 3299000, rate: 0.10, deduct: 97500 },
+  { upTo: 6949000, rate: 0.20, deduct: 427500 },
+  { upTo: 8999000, rate: 0.23, deduct: 636000 },
+  { upTo: 17999000, rate: 0.33, deduct: 1536000 },
+  { upTo: 39999000, rate: 0.40, deduct: 2796000 },
+  { upTo: Infinity, rate: 0.45, deduct: 4796000 }
+];
+
+const SURTAX_RATE = 0.021;          // 復興(+防衛)の付加税 計2.1%
+const SHAKAI_AUTO_RATE = 0.15;      // 社会保険料の自動概算率(健保+厚年+雇用の目安)
+const JUMIN_RATE = 0.10;            // 住民税所得割
+const JUMIN_KISO = 430000;          // 住民税の基礎控除(合計所得2,400万円以下)
+const JIGYO_SHUJI_KOJO = 2900000;   // 個人事業税の事業主控除
+const YOTEI_THRESHOLD = 150000;     // 予定納税の基準(申告納税額15万円以上)
+
+/* ===================== ユーティリティ ===================== */
+const yen = n => Math.round(n).toLocaleString("ja-JP");
+const floorTo = (n, unit) => Math.floor(n / unit) * unit;
+const parseYen = v => {
+  const n = parseInt(String(v).replace(/[^\d]/g, ""), 10);
+  return Number.isFinite(n) ? n : 0;
+};
+const $ = id => document.getElementById(id);
+
+/* ===================== 税額計算 ===================== */
+
+/* 給与所得控除(令和7年分以後: 最低保障65万円) */
+function salaryDeduction(salary) {
+  if (salary <= 1900000) return Math.min(salary, 650000);
+  if (salary <= 3600000) return salary * 0.30 + 80000;
+  if (salary <= 6600000) return salary * 0.20 + 440000;
+  if (salary <= 8500000) return salary * 0.10 + 1100000;
+  return 1950000;
+}
+
+/* 所得税の基礎控除 */
+function basicDeductionIncomeTax(totalIncome, mode) {
+  if (mode === "temporary") { // 令和7・8年分
+    if (totalIncome <= 1320000) return 950000;
+    if (totalIncome <= 3360000) return 880000;
+    if (totalIncome <= 4890000) return 680000;
+    if (totalIncome <= 6550000) return 630000;
+    if (totalIncome <= 23500000) return 580000;
+  } else {                    // 令和9年分以後
+    if (totalIncome <= 23500000) return 580000;
+  }
+  if (totalIncome <= 24000000) return 480000;
+  if (totalIncome <= 24500000) return 320000;
+  if (totalIncome <= 25000000) return 160000;
+  return 0;
+}
+
+/* 住民税の基礎控除(改正なし) */
+function basicDeductionResidentTax(totalIncome) {
+  if (totalIncome <= 24000000) return JUMIN_KISO;
+  if (totalIncome <= 24500000) return 290000;
+  if (totalIncome <= 25000000) return 150000;
+  return 0;
+}
+
+/* 課税所得 → 所得税(速算表・付加税前) */
+function incomeTaxBase(taxable) {
+  for (const row of INCOME_TAX_TABLE) {
+    if (taxable <= row.upTo) return taxable * row.rate - row.deduct;
+  }
+  return 0;
+}
+
+/* 所得税+付加税(復興・防衛)。給与+事業の合算で計算。extraは追加の所得控除 */
+function calcIncomeTax(salary, bizIncome, shakai, kisoMode, extra = 0) {
+  const salaryIncome = Math.max(0, salary - salaryDeduction(salary));
+  const totalIncome = salaryIncome + bizIncome;
+  const kiso = basicDeductionIncomeTax(totalIncome, kisoMode);
+  const taxable = floorTo(Math.max(0, totalIncome - shakai - extra - kiso), 1000);
+  const base = Math.max(0, incomeTaxBase(taxable));
+  const withSurtax = floorTo(base * (1 + SURTAX_RATE), 100);
+  return { salaryIncome, totalIncome, kiso, taxable, base, withSurtax };
+}
+
+/* ===================== メイン計算 ===================== */
+let currentYear = "R7";
+let userTouchedShohiMode = false;
+
+function calcAll() {
+  const P = TAX_PARAMS[currentYear];
+  const salary = parseYen($("salary").value);
+  const sales = parseYen($("sales").value);
+  const expenses = parseYen($("expenses").value);
+  const aoiroMax = parseInt($("aoiro").value, 10);
+
+  // 社会保険料: チェックONなら年収×15%で自動概算(入力欄に値を表示)
+  const shakaiIsAuto = $("shakaiAutoChk").checked;
+  let shakai;
+  if (shakaiIsAuto) {
+    shakai = Math.round(salary * SHAKAI_AUTO_RATE);
+    $("shakai").value = salary > 0 ? yen(shakai) : "";
+  } else {
+    shakai = parseYen($("shakai").value);
+  }
+  $("shakaiAuto").textContent = shakaiIsAuto ? "自動概算中。実額を入れるにはチェックを外してください" : "";
+
+  // 事業所得(青色控除は控除前所得が限度)
+  const bizProfit = Math.max(0, sales - expenses);
+  const aoiro = Math.min(aoiroMax, bizProfit);
+  const bizIncome = bizProfit - aoiro;
+
+  // 任意の所得控除
+  const seiho = Math.min(parseYen($("seiho").value), 120000); // 所得税の上限12万円
+  const kifu = parseYen($("kifu").value);
+
+  /* ---- 所得税 ----
+     生命保険料控除は年末調整で適用済みのため源泉概算(給与のみ)にも反映。
+     寄附金控除は年末調整では処理されないため確定申告側(withBiz)のみに反映。 */
+  const withBiz = calcIncomeTax(salary, bizIncome, shakai, P.kisoKojo, seiho + kifu);
+  const salaryOnly = calcIncomeTax(salary, 0, shakai, P.kisoKojo, seiho);
+
+  // 源泉徴収税額: チェックONなら「給与のみで年末調整した場合の税額」で自動概算
+  const gensenIsAuto = $("gensenAutoChk").checked;
+  let gensen;
+  if (gensenIsAuto) {
+    gensen = salaryOnly.withSurtax;
+    $("gensen").value = salary > 0 ? yen(gensen) : "";
+  } else {
+    gensen = parseYen($("gensen").value);
+  }
+  $("gensenAuto").textContent = gensenIsAuto ? "自動概算中。実額を入れるにはチェックを外してください" : "";
+
+  const shotokuDiff = floorTo(withBiz.withSurtax - gensen, 100);
+  const shotokuPay = Math.max(0, shotokuDiff); // 申告納税額
+  const refundLikely = shotokuDiff < 0;        // 源泉徴収が上回る場合は還付見込み
+
+  /* ---- 住民税(副業による増分) ---- */
+  function juminShotokuwari(totalIncome, shakaiP) {
+    const taxable = floorTo(Math.max(0, totalIncome - shakaiP - basicDeductionResidentTax(totalIncome)), 1000);
+    return taxable * JUMIN_RATE;
+  }
+  const juminWith = juminShotokuwari(withBiz.totalIncome, shakai);
+  const juminOnly = juminShotokuwari(salaryOnly.totalIncome, shakai);
+  const juminPay = Math.max(0, floorTo(juminWith - juminOnly, 100)); // 副業分の増分のみ
+
+  /* ---- 消費税 ---- */
+  const isTaxable = $("isTaxable").checked;
+  let shohiMode = $("shohiMode").value;
+  // 年分に応じて使えない方式を補正
+  if (!P.shohiAllowed.includes(shohiMode)) {
+    shohiMode = P.shohiDefault;
+    $("shohiMode").value = shohiMode;
+  }
+  let shohiPay = 0, shohiDetail = "";
+  const salesTax = Math.floor(sales * 10 / 110); // 標準税率10%のみと仮定
+  if (isTaxable && sales > 0) {
+    if (shohiMode === "wari2") {
+      shohiPay = floorTo(salesTax * 0.2, 100);
+      shohiDetail = `売上税額 約${yen(salesTax)}円 × 20%(2割特例)`;
+    } else if (shohiMode === "wari3") {
+      shohiPay = floorTo(salesTax * 0.3, 100);
+      shohiDetail = `売上税額 約${yen(salesTax)}円 × 30%(3割特例)`;
+    } else if (shohiMode === "kanni") {
+      const minashi = parseFloat($("kanniKubun").value);
+      shohiPay = floorTo(salesTax * (1 - minashi), 100);
+      shohiDetail = `売上税額 × (1−みなし仕入率${Math.round(minashi * 100)}%)`;
+    } else { // 本則
+      let shiire = parseYen($("kazeiShiire").value);
+      if ($("kazeiShiire").value.trim() === "") shiire = expenses;
+      const shiireTax = Math.floor(shiire * 10 / 110);
+      shohiPay = Math.max(0, floorTo(salesTax - shiireTax, 100));
+      shohiDetail = `売上税額 約${yen(salesTax)}円 − 仕入税額 約${yen(shiireTax)}円`;
+      if (salesTax < shiireTax) shohiDetail += "(還付の可能性あり)";
+    }
+  }
+
+  /* ---- 個人事業税 ---- */
+  const jigyoRate = parseFloat($("jigyoKubun").value);
+  // 青色申告特別控除は個人事業税では適用されない
+  const jigyoBase = Math.max(0, bizProfit - JIGYO_SHUJI_KOJO);
+  const jigyoPay = jigyoRate > 0 ? floorTo(jigyoBase * jigyoRate, 100) : 0;
+
+  /* ---- 予定納税判定(翌年分の前払い) ---- */
+  const yoteiBase = shotokuPay; // 概算: 申告納税額≒予定納税基準額
+  const hasYotei = yoteiBase >= YOTEI_THRESHOLD;
+  const yoteiEach = hasYotei ? floorTo(yoteiBase / 3, 100) : 0;
+
+  render({ P, salary, sales, expenses, shakai, gensen, aoiro, bizProfit, bizIncome,
+           seiho, kifu, refundLikely,
+           withBiz, salaryOnly, shotokuPay, juminPay, shohiPay, shohiDetail,
+           shohiMode, isTaxable, jigyoPay, jigyoBase, jigyoRate,
+           hasYotei, yoteiEach, yoteiBase });
+}
+
+/* ===================== 描画 ===================== */
+function render(r) {
+  const { P } = r;
+  $("resultYearLabel").textContent = P.label;
+  $("yearNote").textContent = P.note;
+
+  // カード
+  $("amtShotoku").textContent = yen(r.shotokuPay);
+  $("detShotoku").textContent =
+    `年税額 ${yen(r.withBiz.withSurtax)}円(${P.surtaxLabel}込) − 源泉徴収 ${yen(r.gensen)}円`
+    + (r.refundLikely ? "。源泉徴収分が上回るため還付の見込みです" : "");
+  $("cardShotoku").classList.toggle("zero", r.shotokuPay === 0);
+
+  $("amtJumin").textContent = yen(r.juminPay);
+  $("detJumin").textContent = "副業による所得割(10%)の増分。普通徴収を選ぶと会社に通知されず自分で納付できます。";
+  $("cardJumin").classList.toggle("zero", r.juminPay === 0);
+
+  $("amtShohi").textContent = yen(r.shohiPay);
+  $("detShohi").textContent = r.isTaxable ? (r.shohiDetail || "売上を入力してください")
+                                          : "免税事業者のため納税なし";
+  $("cardShohi").classList.toggle("zero", r.shohiPay === 0);
+
+  $("amtJigyo").textContent = yen(r.jigyoPay);
+  $("detJigyo").textContent = r.jigyoRate > 0
+    ? `(事業の儲け ${yen(r.bizProfit)}円 − 事業主控除290万円) × ${r.jigyoRate * 100}%`
+    : "対象外の業種(または都道府県の認定次第)";
+  $("cardJigyo").classList.toggle("zero", r.jigyoPay === 0);
+
+  const grand = r.shotokuPay + r.juminPay + r.shohiPay + r.jigyoPay;
+  $("grandTotal").textContent = yen(grand);
+  const bizNet = Math.max(1, r.bizProfit);
+  $("rateNote").textContent = r.bizProfit > 0
+    ? `事業の儲け(売上−経費) ${yen(r.bizProfit)}円 に対する負担率: 約${(grand / bizNet * 100).toFixed(1)}%`
+    : "";
+
+  renderCalendar(r, grand);
+  renderBreakdown(r);
+  updateShohiUI(r);
+}
+
+function renderCalendar(r, grand) {
+  const { P } = r;
+  const y = P.payYear, g = P.gengoPay;
+  const items = [];
+
+  if (r.shotokuPay > 0) items.push({
+    month: 3, year: y, what: "所得税・復興特別所得税", tag: "確定申告",
+    where: "税務署(e-Tax・振替納税・クレカ等)", amount: r.shotokuPay,
+    deadline: `${P.deadlines.shotoku}まで(振替納税なら4月中旬引落)`
+  });
+  if (r.shohiPay > 0) items.push({
+    month: 3, year: y, what: "消費税・地方消費税", tag: "確定申告",
+    where: "税務署(e-Tax・振替納税等)", amount: r.shohiPay,
+    deadline: `${P.deadlines.shohi}まで(振替納税なら4月下旬引落)`
+  });
+  if (r.juminPay > 0) {
+    const q = floorTo(r.juminPay / 4, 100);
+    const last = r.juminPay - q * 3;
+    [[6, "第1期", q], [8, "第2期", q], [10, "第3期", q]].forEach(([m, term, a]) =>
+      items.push({ month: m, year: y, what: `住民税(副業増分) ${term}`, tag: "普通徴収",
+        where: "市区町村(納付書・口座振替等)", amount: a, deadline: "各月末ごろ(通知書で確認)" }));
+    items.push({ month: 1, year: y + 1, what: "住民税(副業増分) 第4期", tag: "普通徴収",
+      where: "市区町村(納付書・口座振替等)", amount: last, deadline: "1月末ごろ(通知書で確認)" });
+  }
+  if (r.jigyoPay > 0) {
+    const h1 = floorTo(r.jigyoPay / 2, 100);
+    items.push({ month: 8, year: y, what: "個人事業税 第1期", tag: "賦課課税",
+      where: "都道府県(県税事務所)", amount: h1, deadline: "8月末ごろ(通知書で確認)" });
+    items.push({ month: 11, year: y, what: "個人事業税 第2期", tag: "賦課課税",
+      where: "都道府県(県税事務所)", amount: r.jigyoPay - h1, deadline: "11月末ごろ(通知書で確認)" });
+  }
+  if (r.hasYotei) {
+    items.push({ month: 7, year: y, what: `予定納税 第1期(${g}分の前払い)`, tag: "前払い",
+      where: "税務署", amount: r.yoteiEach, deadline: "7月31日まで" });
+    items.push({ month: 11, year: y, what: `予定納税 第2期(${g}分の前払い)`, tag: "前払い",
+      where: "税務署", amount: r.yoteiEach, deadline: "11月30日まで" });
+  }
+
+  const cal = $("calendar");
+  if (items.length === 0) {
+    cal.innerHTML = `<div class="empty-cal">この条件では申告による追加納付はありません。<br>金額を入力すると納付スケジュールが表示されます。</div>`;
+    return;
+  }
+
+  items.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month));
+
+  // 月ごとの合計 → ピーク月
+  const monthTotals = {};
+  items.forEach(it => {
+    const key = `${it.year}-${it.month}`;
+    monthTotals[key] = (monthTotals[key] || 0) + it.amount;
+  });
+  const peakKey = Object.entries(monthTotals).sort((a, b) => b[1] - a[1])[0][0];
+
+  cal.innerHTML = items.map(it => {
+    const key = `${it.year}-${it.month}`;
+    return `<div class="stub${key === peakKey ? " peak" : ""}">
+      <div class="stamp" aria-hidden="true"><span class="m num">${it.month}月</span><span class="y num">${it.year}</span></div>
+      <div class="stub-body">
+        <p class="what">${it.what}<span class="tag">${it.tag}</span></p>
+        <p class="where">納付先: ${it.where}</p>
+        <p class="deadline">期限: ${it.deadline}</p>
+      </div>
+      <p class="stub-amount num">${yen(it.amount)}<small> 円</small></p>
+    </div>`;
+  }).join("");
+
+  if (r.hasYotei) {
+    cal.insertAdjacentHTML("beforeend",
+      `<p class="warn-note">申告納税額が15万円以上のため、<strong>予定納税</strong>の対象になる見込みです(${r.P.payYear}年6月ごろ税務署から通知)。前払いのため翌年の確定申告で精算されますが、資金繰りに注意してください。</p>`);
+  }
+}
+
+function renderBreakdown(r) {
+  const { P } = r;
+  const rows = [
+    ["給与収入", r.salary],
+    ["給与所得(給与所得控除後)", r.withBiz.salaryIncome],
+    ["事業の儲け(売上−経費)", r.bizProfit],
+    ["青色申告特別控除", -r.aoiro],
+    ["事業所得", r.bizIncome],
+    ["合計所得金額", r.withBiz.totalIncome],
+    ["社会保険料控除", -r.shakai],
+    ...(r.seiho > 0 ? [["生命保険料控除", -r.seiho]] : []),
+    ...(r.kifu > 0 ? [["寄附金控除(ふるさと納税等)", -r.kifu]] : []),
+    [`基礎控除(所得税・${P.kisoKojo === "temporary" ? "暫定上乗せ適用" : "原則58万円"})`, -r.withBiz.kiso],
+    ["課税所得(千円未満切捨て)", r.withBiz.taxable],
+    ["所得税(速算表)", Math.round(r.withBiz.base)],
+    [`付加税込みの年税額(${P.surtaxLabel})`, r.withBiz.withSurtax],
+    ["源泉徴収税額(給与)", -r.gensen],
+    ["申告納税額(100円未満切捨て)", r.shotokuPay]
+  ];
+  $("breakdown").innerHTML = `
+    <table class="bk-table">
+      <tr><th>項目</th><th style="text-align:right">金額(円)</th></tr>
+      ${rows.map(([k, v]) => `<tr><td>${k}</td><td class="r">${v < 0 ? "−" + yen(-v) : yen(v)}</td></tr>`).join("")}
+    </table>
+    <p style="margin-top:10px;font-size:.76rem;color:var(--ink-soft)">
+      住民税は「(合計所得−社会保険料−基礎控除43万円)×10%」を給与のみの場合と比較した増分。
+      消費税は標準税率10%のみ・税込経理を仮定。個人事業税に青色申告特別控除は適用されません。
+      源泉徴収税額の自動概算には生命保険料控除を含め(年末調整で適用済みのため)、寄附金控除は確定申告分にのみ反映しています。
+    </p>`;
+}
+
+/* 消費税UIの表示制御と年分バリデーション */
+function updateShohiUI(r) {
+  const P = TAX_PARAMS[currentYear];
+  const mode = $("shohiMode").value;
+  $("shohiSub").style.display = $("isTaxable").checked ? "" : "none";
+  $("kanniField").hidden = mode !== "kanni";
+  $("honsokuField").hidden = mode !== "honsoku";
+
+  const warn = $("shohiWarn");
+  const opts = $("shohiMode").options;
+  for (const o of opts) {
+    o.disabled = !P.shohiAllowed.includes(o.value);
+  }
+  if (currentYear !== "R9" && mode === "wari3") {
+    warn.textContent = "3割特例は令和9・10年分のみ利用できます。";
+    warn.hidden = false;
+  } else if (currentYear === "R9" && mode === "wari2") {
+    warn.textContent = "2割特例は令和8年分の申告で終了します。令和9年分は3割特例・簡易課税・本則課税から選択してください(簡易課税は事前届出が必要)。";
+    warn.hidden = false;
+  } else {
+    warn.hidden = true;
+  }
+}
+
+/* ===================== イベント ===================== */
+document.querySelectorAll(".year-tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".year-tabs button").forEach(b => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    currentYear = btn.dataset.year;
+    if (!userTouchedShohiMode) {
+      $("shohiMode").value = TAX_PARAMS[currentYear].shohiDefault;
+    }
+    calcAll();
+  });
+});
+
+["salary", "shakai", "gensen", "sales", "expenses", "kazeiShiire", "seiho", "kifu"].forEach(id => {
+  const el = $(id);
+  el.addEventListener("input", calcAll);
+  el.addEventListener("blur", () => {           // 3桁区切りに整形
+    if (el.value.trim() !== "") el.value = yen(parseYen(el.value));
+    calcAll();
+  });
+});
+["aoiro", "kanniKubun", "jigyoKubun"].forEach(id => $(id).addEventListener("change", calcAll));
+
+// 自動概算のON/OFF切替(OFFにすると手入力可能・直前の自動概算値を初期値として残す)
+[["shakaiAutoChk", "shakai"], ["gensenAutoChk", "gensen"]].forEach(([chk, inp]) => {
+  $(chk).addEventListener("change", () => {
+    $(inp).disabled = $(chk).checked;
+    if (!$(chk).checked) $(inp).focus();
+    calcAll();
+  });
+});
+$("shohiMode").addEventListener("change", () => { userTouchedShohiMode = true; calcAll(); });
+$("isTaxable").addEventListener("change", calcAll);
+
+calcAll();
+</script>
+</body>
+</html>
